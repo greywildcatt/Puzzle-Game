@@ -1,0 +1,336 @@
+# --- Game Constants ---
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+GRID_SIZE = 8
+CELL_SIZE = 60
+GRID_OFFSET_X = (SCREEN_WIDTH - GRID_SIZE * CELL_SIZE) // 2
+GRID_OFFSET_Y = (SCREEN_HEIGHT - GRID_SIZE * CELL_SIZE) // 2
+
+# Colors for our "candies"
+COLORS = [
+    (255, 0, 0),    # Red
+    (0, 255, 0),    # Green
+    (0, 0, 255),    # Blue
+    (255, 255, 0),  # Yellow
+    (255, 0, 255),  # Magenta
+    (0, 255, 255),  # Cyan
+]
+
+# --- Pygame Initialization ---
+pygame.init()
+SCREEN = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("Candy Puzzle Crush")
+CLOCK = pygame.time.Clock()
+
+# --- Game State ---
+grid = []
+selected_piece = None # Stores (row, col) of the first selected piece
+
+def create_grid():
+    """Initializes the game grid with random 'candies'."""
+    global grid
+    grid = [[random.choice(COLORS) for _ in range(GRID_SIZE)] for _ in range(GRID_SIZE)]
+
+def draw_grid():
+    """Draws the candies on the screen."""
+    for row in range(GRID_SIZE):
+        for col in range(GRID_SIZE):
+            x = GRID_OFFSET_X + col * CELL_SIZE
+            y = GRID_OFFSET_Y + row * CELL_SIZE
+            color = grid[row][col]
+            pygame.draw.rect(SCREEN, color, (x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4)) # Draw candy
+
+            # Draw selection highlight if this piece is selected
+            if selected_piece and selected_piece == (row, col):
+                pygame.draw.rect(SCREEN, (255, 255, 255), (x, y, CELL_SIZE, CELL_SIZE), 3) # White border
+
+def get_grid_coords(mouse_pos):
+    """Converts mouse coordinates to grid coordinates."""
+    mouse_x, mouse_y = mouse_pos
+    col = (mouse_x - GRID_OFFSET_X) // CELL_SIZE
+    row = (mouse_y - GRID_OFFSET_Y) // CELL_SIZE
+    if 0 <= row < GRID_SIZE and 0 <= col < GRID_SIZE:
+        return row, col
+    return None, None
+
+def swap_pieces(r1, c1, r2, c2):
+    """Swaps two pieces in the grid."""
+    grid[r1][c1], grid[r2][c2] = grid[r2][c2], grid[r1][c1]
+
+# --- Main Game Loop ---
+create_grid()
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1: # Left mouse button
+                clicked_row, clicked_col = get_grid_coords(event.pos)
+                if clicked_row is not None:
+                    if selected_piece is None:
+                        # First piece selected
+                        selected_piece = (clicked_row, clicked_col)
+                    else:
+                        # Second piece selected, attempt swap
+                        r1, c1 = selected_piece
+                        r2, c2 = clicked_row, clicked_col
+
+                        # Check if pieces are adjacent
+                        is_adjacent = (abs(r1 - r2) == 1 and c1 == c2) or \
+                                      (abs(c1 - c2) == 1 and r1 == r2)
+
+                        if is_adjacent:
+                            swap_pieces(r1, c1, r2, c2)
+                            # In a real game, you'd now check for matches,
+                            # clear them, make pieces fall, and refill.
+                        selected_piece = None # Reset selection
+
+    # --- Drawing ---
+    SCREEN.fill((0, 0, 0)) # Black background
+    draw_grid()
+    pygame.display.flip() # Update the full display
+
+    # --- Frame Rate ---
+    CLOCK.tick(60) # Limit to 60 frames per second
+
+pygame.quit()
+
+ --- Game Constants ---
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 700 # Increased height for score/moves
+GRID_SIZE = 8
+CELL_SIZE = 60
+GRID_OFFSET_X = (SCREEN_WIDTH - GRID_SIZE * CELL_SIZE) // 2
+GRID_OFFSET_Y = 100 # Adjusted for UI at the top
+
+# Colors for our "candies" - now using simple circles for representation
+CANDY_COLORS = [
+    (255, 0, 0),    # Red
+    (0, 255, 0),    # Green
+    (0, 0, 255),    # Blue
+    (255, 255, 0),  # Yellow
+    (255, 0, 255),  # Magenta
+    (0, 255, 255),  # Cyan
+]
+
+# --- Pygame Initialization ---
+pygame.init()
+SCREEN = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("Candy Puzzle Crush - Interactive")
+CLOCK = pygame.time.Clock()
+FONT = pygame.font.Font(None, 36) # Default font, size 36
+
+# --- Game State ---
+grid = []
+selected_piece = None # Stores (row, col) of the first selected piece
+score = 0
+moves_left = 25 # Example puzzle constraint
+
+# --- Functions ---
+
+def create_grid():
+    """Initializes the game grid with random 'candies', ensuring no immediate matches."""
+    global grid
+    grid = [[random.choice(CANDY_COLORS) for _ in range(GRID_SIZE)] for _ in range(GRID_SIZE)]
+
+    # Basic check to avoid immediate matches on startup (can be improved)
+    for row in range(GRID_SIZE):
+        for col in range(GRID_SIZE):
+            # Check horizontal
+            while col >= 2 and grid[row][col] == grid[row][col-1] and grid[row][col] == grid[row][col-2]:
+                grid[row][col] = random.choice(CANDY_COLORS)
+            # Check vertical
+            while row >= 2 and grid[row][col] == grid[row-1][col] and grid[row][col] == grid[row-2][col]:
+                grid[row][col] = random.choice(CANDY_COLORS)
+
+
+def draw_grid():
+    for row in range(GRID_SIZE):
+        for col in range(GRID_SIZE):
+            x = GRID_OFFSET_X + col * CELL_SIZE
+            y = GRID_OFFSET_Y + row * CELL_SIZE
+
+            # Draw cell background (optional, but good for visibility)
+            pygame.draw.rect(SCREEN, (50, 50, 50), (x, y, CELL_SIZE, CELL_SIZE))
+
+            # Draw candy
+            color = grid[row][col]
+            if color: # Only draw if there's a candy (not None)
+                pygame.draw.circle(SCREEN, color,
+                                   (x + CELL_SIZE // 2, y + CELL_SIZE // 2),
+                                   CELL_SIZE // 2 - 5)
+
+            # Draw selection highlight if this piece is selected
+            if selected_piece and selected_piece == (row, col):
+                pygame.draw.rect(SCREEN, (255, 255, 255), (x, y, CELL_SIZE, CELL_SIZE), 3) # White border
+
+def draw_ui():
+    """Draws score, moves left, and other UI elements."""
+    score_text = FONT.render(f"Score: {score}", True, (255, 255, 255))
+    moves_text = FONT.render(f"Moves Left: {moves_left}", True, (255, 255, 255))
+
+    SCREEN.blit(score_text, (50, 30))
+    SCREEN.blit(moves_text, (SCREEN_WIDTH - moves_text.get_width() - 50, 30))
+
+def get_grid_coords(mouse_pos):
+    """Converts mouse coordinates to grid coordinates."""
+    mouse_x, mouse_y = mouse_pos
+    col = (mouse_x - GRID_OFFSET_X) // CELL_SIZE
+    row = (mouse_y - GRID_OFFSET_Y) // CELL_SIZE
+    if 0 <= row < GRID_SIZE and 0 <= col < GRID_SIZE:
+        return row, col
+    return None, None
+
+def is_adjacent(r1, c1, r2, c2):
+    """Checks if two grid coordinates are adjacent."""
+    return (abs(r1 - r2) == 1 and c1 == c2) or \
+           (abs(c1 - c2) == 1 and r1 == r2)
+
+def swap_pieces(r1, c1, r2, c2):
+    """Swaps two pieces in the grid."""
+    grid[r1][c1], grid[r2][c2] = grid[r2][c2], grid[r1][c1]
+
+def find_matches():
+    """
+    Finds all horizontal and vertical matches of 3 or more.
+    Returns a set of (row, col) tuples of all matched pieces.
+    """
+    matches = set()
+
+    # Check horizontal matches
+    for r in range(GRID_SIZE):
+        for c in range(GRID_SIZE - 2):
+            if grid[r][c] and grid[r][c] == grid[r][c+1] and grid[r][c] == grid[r][c+2]:
+                matches.add((r, c))
+                matches.add((r, c+1))
+                matches.add((r, c+2))
+                # Extend to find longer matches
+                for k in range(3, GRID_SIZE - c):
+                    if grid[r][c] == grid[r][c+k]:
+                        matches.add((r, c+k))
+                    else:
+                        break
+
+    # Check vertical matches
+    for c in range(GRID_SIZE):
+        for r in range(GRID_SIZE - 2):
+            if grid[r][c] and grid[r][c] == grid[r+1][c] and grid[r][c] == grid[r+2][c]:
+                matches.add((r, c))
+                matches.add((r+1, c))
+                matches.add((r+2, c))
+                # Extend to find longer matches
+                for k in range(3, GRID_SIZE - r):
+                    if grid[r][c] == grid[r+k][c]:
+                        matches.add((r+k, c))
+                    else:
+                        break
+    return matches
+
+def clear_matches(matches):
+    """Clears matched pieces from the grid and updates the score."""
+    global score
+    if not matches:
+        return
+
+    score_multiplier = len(matches) # Simple scoring: 1 point per cleared piece
+    score += score_multiplier * 10 # Example: 10 points per piece
+
+    for r, c in matches:
+        grid[r][c] = None # Set to None to indicate an empty space
+
+def apply_gravity():
+    """Makes pieces fall down to fill empty spaces."""
+    for col in range(GRID_SIZE):
+        empty_spaces = []
+        for row in range(GRID_SIZE - 1, -1, -1): # Iterate from bottom to top
+            if grid[row][col] is None:
+                empty_spaces.append(row)
+            elif empty_spaces:
+                # Move piece down to the lowest empty space
+                grid[empty_spaces[0]][col] = grid[row][col]
+                grid[row][col] = None
+                empty_spaces.pop(0)
+                empty_spaces.append(row) # Add the now-empty current spot to the list
+
+
+def refill_grid():
+    """Fills empty spaces (None) at the top of the grid with new random candies."""
+    for col in range(GRID_SIZE):
+        for row in range(GRID_SIZE):
+            if grid[row][col] is None:
+                grid[row][col] = random.choice(CANDY_COLORS)
+
+
+# --- Game Loop Functions ---
+
+def handle_swap_and_matches(r1, c1, r2, c2):
+    """
+    Attempts a swap, checks for matches.
+    If matches are found, clears them, applies gravity, refills, and continues finding matches.
+    If no matches are found after swap, swaps back.
+    """
+    global score, moves_left
+
+    # Perform the swap
+    swap_pieces(r1, c1, r2, c2)
+    moves_left -= 1 # A move is used even if it doesn't result in a match
+
+    # Check for matches after the swap
+    matches = find_matches()
+
+    if not matches:
+        # If no matches, swap back (invalid move in most match-3 games)
+        # For a puzzle game, you might allow invalid moves but penalize them.
+        # For simplicity here, we'll just swap back.
+        swap_pieces(r1, c1, r2, c2)
+        moves_left += 1 # Refund the move if it was invalid for matching
+        return
+
+    # If matches are found, keep processing until no more matches
+    while matches:
+        clear_matches(matches)
+        apply_gravity()
+        refill_grid()
+        matches = find_matches() # Check for new cascade matches
+
+
+# --- Main Game Loop ---
+create_grid()
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1: # Left mouse button
+                clicked_row, clicked_col = get_grid_coords(event.pos)
+                if clicked_row is not None and moves_left > 0:
+                    if selected_piece is None:
+                        # First piece selected
+                        selected_piece = (clicked_row, clicked_col)
+                    else:
+                        # Second piece selected, attempt swap
+                        r1, c1 = selected_piece
+                        r2, c2 = clicked_row, clicked_col
+
+                        if is_adjacent(r1, c1, r2, c2):
+                            handle_swap_and_matches(r1, c1, r2, c2)
+                        selected_piece = None # Reset selection
+
+    # --- Game Over Check (simple) ---
+    if moves_left <= 0:
+        # In a real game, you'd show a "Game Over" screen or level complete.
+        pass # For now, just stop processing new moves
+
+    # --- Drawing ---
+    SCREEN.fill((30, 30, 30)) # Darker background
+    draw_ui()
+    draw_grid()
+    pygame.display.flip() # Update the full display
+
+    # --- Frame Rate ---
+    CLOCK.tick(60) # Limit to 60 frames per second
+
+pygame.quit()
+sys.exit()
